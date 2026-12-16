@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For your eyes only</title>
+<link href="https://fonts.googleapis.com/css2?family=Limelight&family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --night:#26040f; --wine:#5c0a26; --hot:#ff5c8a; --blush:#ffd9e2; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; min-height:100vh; background:var(--night); color:var(--blush); font:17px/1.55 "Instrument Sans",sans-serif; }
+  main { max-width:540px; margin:0 auto; padding:36px 22px 80px; }
+  h1,h2,summary { font-family:"Limelight",serif; font-weight:400; line-height:1.1; }
+  h1 { font-size:clamp(42px,12vw,68px); margin:0 0 18px; color:var(--hot); }
+  h2 { font-size:32px; margin:52px 0 10px; color:var(--hot); }
+  p { margin:0 0 14px; }
+  #ask { min-height:85vh; display:flex; flex-direction:column; justify-content:center; }
+  .row { display:flex; gap:14px; margin-top:14px; }
+  button,.btn { font:700 18px "Instrument Sans",sans-serif; padding:14px 28px; border-radius:999px;
+    border:2px solid var(--hot); background:transparent; color:var(--blush); cursor:pointer;
+    text-decoration:none; display:inline-block; }
+  .yes,.btn { background:var(--hot); color:var(--night); }
+  #no { transition:transform .25s; }
+  :focus-visible { outline:3px solid var(--blush); outline-offset:3px; }
+  details { background:var(--wine); border-radius:14px; margin:14px 0; }
+  .reveal { animation:rise .6s ease-out; }
+  @keyframes rise { from { opacity:0; transform:translateY(18px); } }
+  summary { cursor:pointer; padding:22px 20px; font-size:26px; list-style:none; }
+  summary::-webkit-details-marker { display:none; }
+  .inside { padding:0 20px 8px; }
+  label { display:flex; gap:14px; padding:13px 0; border-bottom:1px solid var(--wine); cursor:pointer; }
+  input { width:22px; height:22px; flex:none; margin:2px 0 0; accent-color:var(--hot); }
+  label:has(:checked) span { text-decoration:line-through; opacity:.65; }
+  #count { font-weight:700; margin-top:16px; }
+  #done { background:var(--wine); border-radius:14px; padding:28px 22px; margin-top:30px; }
+  #done h2 { margin-top:0; }
+  @media (prefers-reduced-motion:reduce) { #no { transition:none; } .reveal { animation:none; } }
+</style>
+</head>
+<body>
+<main>
+
+  <section id="ask">
+    <h1>Are you mine Friday?</h1>
+    <p>I have plans for you, birthday boy.</p>
+    <div class="row">
+      <button class="yes" id="yes">Always</button>
+      <button id="no">No</button>
+    </div>
+    <p id="tease" aria-live="polite" style="margin-top:22px"></p>
+  </section>
+
+  <section id="plan" hidden>
+    <h1>Good boy.</h1>
+    <p>Here's how Friday works: I know everything, you know nothing, and you look incredible the whole time.</p>
+    <p>Three looks. Open them in order.</p>
+
+    <details>
+      <summary>Look one: the gentleman</summary>
+      <div class="inside">
+        <p><strong>Wear this to work Friday.</strong> Your nicest work fit: a crisp shirt or a good sweater, nice pants, clean shoes.</p>
+        <p>You won't be going home to change, so leave the house looking like trouble.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Look two: the loose one</summary>
+      <div class="inside">
+        <p><strong>Pack this.</strong> Cute but easy to move in. A breathable tee or short-sleeve shirt, pants with some give, and comfy shoes with smooth, flat soles. No chunky running shoes.</p>
+        <p>Why? Because I said so.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Look three: the hot one</summary>
+      <div class="inside">
+        <p><strong>Pack this too.</strong> Your trendiest date-night fit: dark jeans or relaxed trousers, a great knit or cool shirt, and clean sneakers or boots.</p>
+        <p>Pick the one that makes me stare.</p>
+      </div>
+    </details>
+
+    <div id="bag">
+      <h2>Pack your bag</h2>
+      <p>You'll want to freshen up at some point. Bring everything you need to smell dangerous.</p>
+      <div id="list"></div>
+      <p id="count" aria-live="polite"></p>
+
+      <h2>My one rule</h2>
+      <p><strong>The bag goes in your car before you leave for work Friday.</strong> I have the car all day. Forget the bag and you'll have to answer to me.</p>
+
+      <button id="hint">Beg for a hint</button>
+      <p id="hintText" aria-live="polite" style="margin-top:16px"></p>
+
+      <div id="done" hidden>
+        <h2>Now you wait.</h2>
+        <p>You're packed, you're pretty, and you're all mine. See you Friday. 💋</p>
+        <a class="btn" id="rsvp" href="#">Tell me you're ready</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+<script>
+  // Put your email between the quotes so his reply comes to you
+  const MY_EMAIL = "";
+
+  const items = [
+    "Look two, with the smooth-soled shoes",
+    "Look three, with shoes to match",
+    "Fresh underwear (choose wisely)",
+    "Extra socks and an undershirt",
+    "Deodorant",
+    "The cologne I like",
+    "Toothbrush, toothpaste, face wash",
+    "Hair stuff and a small towel",
+    "A spare bag for worn clothes",
+    "Bag is IN THE CAR before work Friday"
+  ];
+  const hints = ["Beg better.", "Closer. Still no.", "You're cute when you're curious.", "You'll find out when I want you to."];
+  const teases = ["Try that again.", "Playing hard to get?", "We both know you want to.", "Just say it, baby."];
+  const $ = id => document.getElementById(id);
+  const looks = [...document.querySelectorAll("details")];
+
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("friday-v2")) || {}; } catch (e) {}
+  const save = () => { try { localStorage.setItem("friday-v2", JSON.stringify(saved)); } catch (e) {} };
+
+  let dodges = 0;
+  function dodge() {
+    const x = Math.random() * 100, y = (Math.random() < .5 ? -1 : 1) * (60 + Math.random() * 70);
+    $("no").style.transform = `translate(${x}px, ${y}px)`;
+    $("tease").textContent = teases[dodges++ % teases.length];
+  }
+  $("no").addEventListener("pointerenter", e => { if (e.pointerType === "mouse") dodge(); });
+  $("no").addEventListener("click", dodge);
+
+  function show(el, visible) {
+    if (visible && el.hidden) el.classList.add("reveal");
+    el.hidden = !visible;
+  }
+  function reveal() {
+    const seen = saved.seen || 0;
+    looks.forEach((d, i) => show(d, i <= seen));
+    show($("bag"), seen >= looks.length);
+  }
+  looks.forEach((d, i) => d.addEventListener("toggle", () => {
+    if (d.open && (saved.seen || 0) < i + 1) { saved.seen = i + 1; save(); reveal(); }
+  }));
+
+  function openPlan() {
+    $("ask").hidden = true;
+    $("plan").hidden = false;
+    scrollTo(0, 0);
+    saved.yes = true;
+    save();
+  }
+  $("yes").addEventListener("click", openPlan);
+
+  function update() {
+    const n = items.filter((_, i) => saved[i]).length;
+    $("count").textContent = `${n} of ${items.length} packed`;
+    $("done").hidden = n < items.length;
+  }
+  items.forEach((text, i) => {
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    const span = document.createElement("span");
+    box.type = "checkbox";
+    box.checked = !!saved[i];
+    span.textContent = text;
+    box.addEventListener("change", () => { saved[i] = box.checked; save(); update(); });
+    label.append(box, span);
+    $("list").append(label);
+  });
+
+  let h = 0;
+  $("hint").addEventListener("click", () => { $("hintText").textContent = hints[h++ % hints.length]; });
+
+  $("rsvp").href = `mailto:${MY_EMAIL}?subject=${encodeURIComponent("I'm ready")}&body=${encodeURIComponent("Bag's packed. I'm all yours.")}`;
+
+  reveal();
+  update();
+  if (saved.yes) openPlan();
+</script>
+</body>
+</html>
