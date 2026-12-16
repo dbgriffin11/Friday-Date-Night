@@ -20,7 +20,7 @@
   button { font:700 18px "Instrument Sans",sans-serif; padding:14px 28px; border-radius:999px;
     border:2px solid var(--hot); background:transparent; color:var(--blush); cursor:pointer; }
   .yes { background:var(--hot); color:var(--night); }
-  #no { transition:transform .25s; }
+  #no { position:relative; z-index:1; background:var(--night); transition:transform .25s ease-out; }
   #tease { margin-top:22px; min-height:27px; }
   :focus-visible { outline:3px solid var(--blush); outline-offset:3px; }
   details { background:var(--wine); border-radius:14px; margin:14px 0; }
@@ -64,7 +64,7 @@
       <summary>Look two: the loose one</summary>
       <div class="inside">
         <p><strong>Pack this.</strong> Cute but easy to move in. A breathable tee or short-sleeve shirt, pants with some give, and comfy, non-bougie shoes. Some sort of everyday shoe or sneaker, not workout shoes.</p>
-        <p>Smooth bottoms only. (The shoes. But also you.)</p>
+        <p>Smooth bottoms preferred. (The shoes. But also you.)</p>
         <p>Why? Because I said so.</p>
       </div>
     </details>
@@ -99,7 +99,7 @@
   const $ = id => document.getElementById(id);
   const no = $("no");
 
-  // One phrase shows each time the No button moves
+  // One phrase shows each time the No button runs away
   const teases = [
     "Try that again.",
     "Playing hard to get?",
@@ -115,22 +115,47 @@
     "You'll find out when I want you to."
   ];
 
-  let dodges = 0;
-  function dodge() {
-    const edge = 20;
-    const maxLeft = Math.max(edge, innerWidth - no.offsetWidth - edge);
-    const middle = (edge + maxLeft) / 2;
-    const goLeft = dodges % 2 === 0;
-    const left = goLeft
-      ? edge + Math.random() * (middle - edge) * 0.7
-      : maxLeft - Math.random() * (maxLeft - middle) * 0.7;
-    const down = 95 + Math.random() * 90;
-    no.style.transform = `translate(${left - no.offsetLeft}px, ${down}px)`;
-    $("tease").textContent = teases[dodges % teases.length];
-    dodges++;
+  let dodges = 0, dx = 0, dy = 0, lastTease = 0;
+
+  // Run directly away from the point (px, py)
+  function flee(px, py) {
+    const w = no.offsetWidth, h = no.offsetHeight;
+    const homeX = no.offsetLeft - scrollX, homeY = no.offsetTop - scrollY;
+    const x = homeX + dx, y = homeY + dy;
+    const away = Math.atan2(y + h / 2 - py, x + w / 2 - px);
+    const yes = $("yes").getBoundingClientRect();
+    const maxX = document.documentElement.clientWidth - w - 12;
+    const maxY = innerHeight - h - 12;
+
+    // Straight away first, then turn until it finds open space
+    for (const turn of [0, .4, -.4, .8, -.8, 1.2, -1.2, 1.6, -1.6, 2.2, -2.2, Math.PI]) {
+      const nx = x + Math.cos(away + turn) * 150;
+      const ny = y + Math.sin(away + turn) * 150;
+      const fits = nx >= 12 && ny >= 12 && nx <= maxX && ny <= maxY;
+      const hitsYes = nx < yes.right + 8 && nx + w > yes.left - 8 &&
+                      ny < yes.bottom + 8 && ny + h > yes.top - 8;
+      if (fits && !hitsYes) {
+        dx = nx - homeX;
+        dy = ny - homeY;
+        no.style.transform = `translate(${dx}px, ${dy}px)`;
+        break;
+      }
+    }
+
+    // New phrase, but not so fast he can't read it
+    if (Date.now() - lastTease > 700) {
+      $("tease").textContent = teases[dodges++ % teases.length];
+      lastTease = Date.now();
+    }
   }
-  no.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") dodge(); });
-  no.addEventListener("click", dodge);
+
+  document.addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse" || $("ask").hidden) return;
+    const cx = no.offsetLeft - scrollX + dx + no.offsetWidth / 2;
+    const cy = no.offsetTop - scrollY + dy + no.offsetHeight / 2;
+    if (Math.hypot(cx - e.clientX, cy - e.clientY) < 90) flee(e.clientX, e.clientY);
+  });
+  no.addEventListener("click", e => flee(e.clientX, e.clientY));
 
   $("yes").addEventListener("click", () => {
     $("ask").hidden = true;
