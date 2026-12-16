@@ -17,10 +17,9 @@
   p { margin:0 0 14px; }
   #ask { min-height:85vh; display:flex; flex-direction:column; justify-content:center; }
   .row { display:flex; gap:14px; margin-top:14px; }
-  button,.btn { font:700 18px "Instrument Sans",sans-serif; padding:14px 28px; border-radius:999px;
-    border:2px solid var(--hot); background:transparent; color:var(--blush); cursor:pointer;
-    text-decoration:none; display:inline-block; }
-  .yes,.btn { background:var(--hot); color:var(--night); }
+  button { font:700 18px "Instrument Sans",sans-serif; padding:14px 28px; border-radius:999px;
+    border:2px solid var(--hot); background:transparent; color:var(--blush); cursor:pointer; }
+  .yes { background:var(--hot); color:var(--night); }
   #no { transition:transform .25s; }
   :focus-visible { outline:3px solid var(--blush); outline-offset:3px; }
   details { background:var(--wine); border-radius:14px; margin:14px 0; }
@@ -29,7 +28,7 @@
   summary { cursor:pointer; padding:22px 20px; font-size:26px; list-style:none; }
   summary::-webkit-details-marker { display:none; }
   .inside { padding:0 20px 8px; }
-  #done { background:var(--wine); border-radius:14px; padding:28px 22px; margin-top:30px; }
+  #done { background:var(--wine); border-radius:14px; padding:28px 22px 14px; margin-top:30px; }
   #done h2 { margin-top:0; }
   @media (prefers-reduced-motion:reduce) { #no { transition:none; } .reveal { animation:none; } }
 </style>
@@ -56,97 +55,3 @@
       <summary>Look one: the gentleman</summary>
       <div class="inside">
         <p><strong>Wear this to work Friday.</strong> Stylish work fit. Nothing crazy. Look good, feel good. Don't pull a Dwil...</p>
-        <p>You won't be going home to change, so leave the house looking like trouble.</p>
-      </div>
-    </details>
-
-    <details>
-      <summary>Look two: the loose one</summary>
-      <div class="inside">
-        <p><strong>Pack this.</strong> Cute but easy to move in. A breathable tee or short-sleeve shirt, pants with some give, and comfy, non-bougie shoes. Some sort of everyday shoe or sneaker, not workout shoes.</p>
-        <p>Smooth bottoms only. (The shoes. But also you.)</p>
-        <p>Why? Because I said so.</p>
-      </div>
-    </details>
-
-    <details>
-      <summary>Look three: the hot one</summary>
-      <div class="inside">
-        <p><strong>Pack this too.</strong> Your best date-night fit: trendy, attractive, neck-turning ;) Not formal.</p>
-        <p>Pick the one that makes me stare.</p>
-      </div>
-    </details>
-
-    <div id="bag">
-      <h2>Pack your bag</h2>
-      <p>Looks two and three, plus everything you need to freshen up and smell dangerous: toiletries, deodorant, fresh underwear and socks, and the cologne I like.</p>
-
-      <h2>My one rule</h2>
-      <p><strong>The bag goes in your car before you leave for work Friday.</strong> I have the car all day. Forget the bag and you'll have to answer to me.</p>
-
-      <button id="hint">Beg for a hint</button>
-      <p id="hintText" aria-live="polite" style="margin-top:16px"></p>
-
-      <div id="done">
-        <h2>Now you wait.</h2>
-        <p>Pack the bag, look pretty, and be all mine. See you Friday. 💋</p>
-        <a class="btn" id="rsvp" href="#">Tell me you're ready</a>
-      </div>
-    </div>
-  </section>
-
-</main>
-<script>
-  // Put your email between the quotes so his reply comes to you
-  const MY_EMAIL = "";
-
-  const hints = ["Beg better.", "Closer. Still no.", "You're cute when you're curious.", "You'll find out when I want you to."];
-  const teases = ["Try that again.", "Playing hard to get?", "We both know you want to.", "Just say it, baby."];
-  const $ = id => document.getElementById(id);
-  const looks = [...document.querySelectorAll("details")];
-
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem("friday-v3")) || {}; } catch (e) {}
-  const save = () => { try { localStorage.setItem("friday-v3", JSON.stringify(saved)); } catch (e) {} };
-
-  let dodges = 0;
-  function dodge() {
-    const x = Math.random() * 100, y = (Math.random() < .5 ? -1 : 1) * (60 + Math.random() * 70);
-    $("no").style.transform = `translate(${x}px, ${y}px)`;
-    $("tease").textContent = teases[dodges++ % teases.length];
-  }
-  $("no").addEventListener("pointerenter", e => { if (e.pointerType === "mouse") dodge(); });
-  $("no").addEventListener("click", dodge);
-
-  function show(el, visible) {
-    if (visible && el.hidden) el.classList.add("reveal");
-    el.hidden = !visible;
-  }
-  function reveal() {
-    const seen = saved.seen || 0;
-    looks.forEach((d, i) => show(d, i <= seen));
-    show($("bag"), seen >= looks.length);
-  }
-  looks.forEach((d, i) => d.addEventListener("toggle", () => {
-    if (d.open && (saved.seen || 0) < i + 1) { saved.seen = i + 1; save(); reveal(); }
-  }));
-
-  function openPlan() {
-    $("ask").hidden = true;
-    $("plan").hidden = false;
-    scrollTo(0, 0);
-    saved.yes = true;
-    save();
-  }
-  $("yes").addEventListener("click", openPlan);
-
-  let h = 0;
-  $("hint").addEventListener("click", () => { $("hintText").textContent = hints[h++ % hints.length]; });
-
-  $("rsvp").href = `mailto:${MY_EMAIL}?subject=${encodeURIComponent("I'm ready")}&body=${encodeURIComponent("Bag's packed. I'm all yours.")}`;
-
-  reveal();
-  if (saved.yes) openPlan();
-</script>
-</body>
-</html>
